@@ -71,8 +71,8 @@ F -> "(" E ")" | id | num
 
 - [x] Project set up
 - [x] Step 1: read the grammar file (`grammar.py`). Try it: `python grammar.py grammars/expr.txt`
-- [ ] Step 2: lexer from token patterns
-- [ ] Step 3: FIRST and FOLLOW sets
+- [x] Step 2: lexer from token patterns (`lexer.py`). Try it: `python lexer.py grammars/expr.txt "2 + 3 * (x + 1)"`
+- [x] Step 3: FIRST and FOLLOW sets (`first_follow.py`). Try it: `python first_follow.py grammars/expr.txt`
 - [ ] Step 4: LR(0) automaton
 - [ ] Step 5: SLR(1) table and conflict detection
 - [ ] Step 6: parse input and build the parse tree
