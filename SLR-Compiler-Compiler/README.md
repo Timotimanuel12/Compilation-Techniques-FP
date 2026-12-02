@@ -70,7 +70,7 @@ F -> "(" E ")" | id | num
 ## Progress
 
 - [x] Project set up
-- [ ] Step 1: read the grammar file
+- [x] Step 1: read the grammar file (`grammar.py`). Try it: `python grammar.py grammars/expr.txt`
 - [ ] Step 2: lexer from token patterns
 - [ ] Step 3: FIRST and FOLLOW sets
 - [ ] Step 4: LR(0) automaton
