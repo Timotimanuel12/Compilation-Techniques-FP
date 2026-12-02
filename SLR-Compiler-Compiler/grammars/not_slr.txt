@@ -1,0 +1,10 @@
+# Assignments with pointers, like  *p = q
+# A classic textbook grammar that is NOT SLR(1).
+# SLR(1) finds a shift/reduce conflict on "=", because "=" is in FOLLOW(R).
+# (A stronger LR(1) parser can handle it.)
+
+id = [a-zA-Z_][a-zA-Z0-9_]*
+
+S -> L "=" R | R
+L -> "*" R | id
+R -> L

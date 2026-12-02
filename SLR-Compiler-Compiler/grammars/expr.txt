@@ -1,0 +1,12 @@
+# Maths expressions with + and *
+# This grammar is NOT LR(0), but it IS SLR(1).
+# Example input:  2 + 3 * (x + 1)
+
+# Tokens:  NAME = regular expression
+id  = [a-zA-Z_][a-zA-Z0-9_]*
+num = [0-9]+
+
+# Rules:  the first rule's left side (E) is the start symbol
+E -> E "+" T | T
+T -> T "*" F | F
+F -> "(" E ")" | id | num
