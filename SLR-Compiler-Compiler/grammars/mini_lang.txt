@@ -1,0 +1,22 @@
+# A small programming language (about 50 rules): good for testing the size limit.
+id  = [a-zA-Z_][a-zA-Z0-9_]*
+num = [0-9]+
+
+Program   -> StmtList
+StmtList  -> StmtList Stmt | Stmt
+Stmt      -> Decl | Assign | IfStmt | WhileStmt | Block | Print | Return
+Decl      -> "var" id "=" Expr ";"
+Assign    -> id "=" Expr ";"
+IfStmt    -> "if" "(" Cond ")" Block | "if" "(" Cond ")" Block "else" Block
+WhileStmt -> "while" "(" Cond ")" Block
+Block     -> "{" StmtList "}" | "{" "}"
+Print     -> "print" "(" Expr ")" ";"
+Return    -> "return" Expr ";"
+Cond      -> Cond "&&" Rel | Cond "||" Rel | Rel
+Rel       -> Expr "<" Expr | Expr ">" Expr | Expr "==" Expr | Expr
+Expr      -> Expr "+" Term | Expr "-" Term | Term
+Term      -> Term "*" Factor | Term "/" Factor | Factor
+Factor    -> "(" Expr ")" | id | num | Call | "-" Factor
+Call      -> id "(" Args ")"
+Args      -> ArgList | epsilon
+ArgList   -> ArgList "," Expr | Expr
