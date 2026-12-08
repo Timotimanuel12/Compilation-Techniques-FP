@@ -2,7 +2,7 @@
 
 from first_follow import compute_first, compute_follow
 from automaton import build_automaton
-from slr_table import build_table
+from slrtable import build_table
 from limits import check_grammar_limits
 
 
