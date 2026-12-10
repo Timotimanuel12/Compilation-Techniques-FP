@@ -76,6 +76,7 @@ F -> "(" E ")" | id | num
 - [x] Step 4: LR(0) automaton
 - [x] Step 5: SLR(1) table and conflict detection
 - [x] Step 6: parse input and build the parse tree (`parser.py`). Try it: `python parser.py grammars/expr.txt "2 + 3 * x"`
-- [ ] `main.py`: run everything from the command line
+- [x] `main.py`: run everything from the command line. Try it: `python main.py grammars/expr.txt "2 + 3 * x"`
+  (leave out the input text to only build the parser: `python main.py grammars/not_slr.txt`)
 - [ ] Extra: `tkinter` window to show the sets, states, table and tree
 - [ ] Extra (if there is time): LR(1)
