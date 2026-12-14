@@ -119,21 +119,28 @@ def print_steps(steps):
         print('  '.join(row[column].ljust(widths[column]) for column in range(4)))
 
 
-def print_tree(node, depth=0):
+def print_tree(root):
     """Print the tree. Each level is moved 3 spaces to the right."""
-    indent = '   ' * depth
+    # We keep our own list of nodes still to print, instead of letting the function
+    # call itself: a long input makes a very deep tree, too deep for Python's recursion.
+    work = [(root, 0)]                                  # (node, depth)
 
-    if node.text is not None:                           # a token (a leaf)
-        if node.symbol.startswith('"'):
-            print(indent + node.symbol)                 # "+" is always +, no need to show the text
-        else:
-            print(indent + f'{node.symbol}: {node.text}')       # num: 2
-    else:                                               # a rule name, with children under it
-        print(indent + node.symbol)
-        if node.children == []:
-            print(indent + '   ' + 'epsilon')           # the rule matched nothing
-        for child in node.children:
-            print_tree(child, depth + 1)
+    while work:
+        node, depth = work.pop()                        # take the LAST one added
+        indent = '   ' * depth
+
+        if node.text is not None:                       # a token (a leaf)
+            if node.symbol.startswith('"'):
+                print(indent + node.symbol)             # "+" is always +, no need to show the text
+            else:
+                print(indent + f'{node.symbol}: {node.text}')   # num: 2
+        else:                                           # a rule name, with children under it
+            print(indent + node.symbol)
+            if node.children == []:
+                print(indent + '   ' + 'epsilon')       # the rule matched nothing
+            # Add the children back to front, so the first child is printed first
+            for child in reversed(node.children):
+                work.append((child, depth + 1))
 
 
 # Run this file directly to try it:

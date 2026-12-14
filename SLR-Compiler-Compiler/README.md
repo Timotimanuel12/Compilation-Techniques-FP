@@ -85,6 +85,18 @@ You can change these numbers in `limits.py`.
 | `grammars/reduce_reduce.txt` | Two rule names with the same right side. | reduce/reduce conflict |
 
 
+## Tests
+
+Run them from this folder after changing anything:
+
+```
+python -m unittest -v
+```
+
+They check every grammar in `grammars/`, some correct and wrong inputs, mistakes in grammar files and the size limits.
+If you add a grammar, add it to `EXPECTED` in `test_slr.py`.
+
+
 ## Progress
 
 - [x] Project set up
@@ -96,8 +108,8 @@ You can change these numbers in `limits.py`.
 - [x] Step 6: parse input and build the parse tree (`parser.py`). Try it: `python parser.py grammars/expr.txt "2 + 3 * x"`
 - [x] `main.py`: run everything from the command line. Try it: `python main.py grammars/expr.txt "2 + 3 * x"`
   (leave out the input text to only build the parser: `python main.py grammars/not_slr.txt`)
-- [ ] Automated tests for the example grammars and a few inputs
-- [ ] Very long inputs: print the parse tree without recursion
+- [x] Automated tests (`test_slr.py`)
+- [x] Very long inputs: the parse tree is printed without recursion
 - [ ] Report and demo video
 - [ ] Extra: `tkinter` window to show the sets, states, table and tree
 - [ ] Extra (if there is time): LR(1)
