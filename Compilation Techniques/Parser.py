@@ -251,12 +251,18 @@ class Parser:
     def comparison(self):
         # comparison → arith comp_tail
         # comp_tail  → comp_op arith comp_tail | ε
-        node = self.arith()
+        operands  = [self.arith()]
+        operators = []
         while self.current_tok.type in (TT_EQEQ, TT_NEQ, TT_LT, TT_GT, TT_LTE, TT_GTE):
-            op = self.current_tok
+            operators.append(self.current_tok)
             self.advance()
-            node = BinOpNode(node, op, self.arith())
-        return node
+            operands.append(self.arith())
+
+        if not operators:
+            return operands[0]
+        if len(operators) == 1:
+            return BinOpNode(operands[0], operators[0], operands[1])
+        return CompareNode(operands, operators)     # a < b < c
 
     def arith(self):
         # arith      → term arith_tail

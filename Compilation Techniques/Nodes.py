@@ -136,6 +136,24 @@ class BinOpNode:
         return f'({self.left_node} {self.op_tok} {self.right_node})'
 
 
+class CompareNode:
+    """
+    Represents two or more comparisons in a row.
+    Example source:  0 <= x < 10   which means   0 <= x and x < 10
+    """
+    def __init__(self, operand_nodes, op_toks):
+        self.operand_nodes = operand_nodes      # one more operand than operators
+        self.op_toks       = op_toks
+        self.pos_start     = operand_nodes[0].pos_start
+        self.pos_end       = operand_nodes[-1].pos_end
+
+    def __repr__(self):
+        text = f'{self.operand_nodes[0]}'
+        for op, operand in zip(self.op_toks, self.operand_nodes[1:]):
+            text += f' {op} {operand}'
+        return f'({text})'
+
+
 class UnaryOpNode:
     """
     Represents a unary operation on a single expression.

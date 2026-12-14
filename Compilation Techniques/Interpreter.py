@@ -15,11 +15,23 @@
 #    - Part 5: functions and built-in functions ( func, return, print, ... )
 # ══════════════════════════════════════════════════════════════════════════════
 
+import operator
 import random
+import sys
 
 from Lexer import *
 from Nodes import *
 from Parser import Parser
+
+
+MAX_CALL_DEPTH  = 1000      # most function calls that can be running inside each other
+RECURSION_LIMIT = 30000     # Python's own limit: one call in our language uses many Python calls
+
+COMPARISONS = {
+    TT_EQEQ: operator.eq,  TT_NEQ: operator.ne,
+    TT_LT:   operator.lt,  TT_GT:  operator.gt,
+    TT_LTE:  operator.le,  TT_GTE: operator.ge,
+}
 
 
 class RTError(Error):
@@ -88,7 +100,9 @@ class BuiltInFunction:
 class Interpreter:
     def __init__(self):
         self.scope = Scope()            # global scope for the whole program
+        self.call_depth = 0             # how many function calls are running right now
         self._register_builtins()
+        sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))
 
     def _register_builtins(self):
         """Add the built-in functions to the global scope."""
@@ -123,6 +137,10 @@ class Interpreter:
             return None, RTError(ret.node, "'return' cannot be used outside a function")
         except Error as error:          # a syntax error or a runtime error
             return None, error
+        except RecursionError:          # e.g. thousands of brackets inside each other
+            first = tokens[0]
+            return None, Error(first.pos_start, first.pos_end, 'Runtime Error',
+                               'The program is nested too deeply')
 
     def visit(self, node):
         """Run one node by calling the matching visit_... function."""
@@ -245,6 +263,22 @@ class Interpreter:
 
         raise RTError(node, f'The operator {op} is not supported yet')
 
+    def visit_CompareNode(self, node):
+        # a < b < c  means  a < b and b < c, but b is only worked out once.
+        # Stop at the first comparison that is false.
+        left = self.visit(node.operand_nodes[0])
+
+        for op_tok, right_node in zip(node.op_toks, node.operand_nodes[1:]):
+            right = self.visit(right_node)
+            try:
+                if not COMPARISONS[op_tok.type](left, right):
+                    return False
+            except TypeError:
+                raise RTError(node, f'Cannot use {op_tok} on {type(left).__name__} and {type(right).__name__}')
+            left = right
+
+        return True
+
     def visit_UnaryOpNode(self, node):
         # A UnaryOpNode is an operator with only ONE side, e.g. -5 or not true
         value = self.visit(node.node)
@@ -332,8 +366,13 @@ class Interpreter:
             for param_name, arg_value in zip(callee.param_names, args):
                 call_scope.define(param_name, arg_value)
 
+            if self.call_depth >= MAX_CALL_DEPTH:
+                raise RTError(node, f"Too much recursion: more than {MAX_CALL_DEPTH} calls "
+                                    f"inside each other (in '{callee.name}')")
+
             previous_scope = self.scope
             self.scope = call_scope
+            self.call_depth += 1
             try:
                 self.visit(callee.body_node)
                 return None
@@ -341,6 +380,7 @@ class Interpreter:
                 return ret.value
             finally:
                 self.scope = previous_scope
+                self.call_depth -= 1
 
         raise RTError(node, f"'{callee}' is not a function")
 
@@ -358,7 +398,10 @@ class Interpreter:
         if len(args) > 1:
             raise RTError(node, f"'input' expects at most 1 argument, but got {len(args)}")
         prompt = str(args[0]) if args else ''
-        return input(prompt)
+        try:
+            return input(prompt)
+        except EOFError:            # Ctrl+Z / Ctrl+D, or a piped input that ran out
+            raise RTError(node, "'input' has nothing left to read")
 
     def _builtin_len(self, node, args):
         self._expect_arg_count(node, 'len', args, 1)

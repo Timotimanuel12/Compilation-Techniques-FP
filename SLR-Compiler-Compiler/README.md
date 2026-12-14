@@ -56,15 +56,33 @@ F -> "(" E ")" | id | num
 - The left side of the **first rule** is the **start symbol**.
 - Spaces in the input are skipped automatically.
 - Left recursion (like `E -> E "+" T`) is **allowed**. LR parsers handle it without any rewriting.
+- A token pattern can't contain `->`, because that line would be read as a rule.
+
+
+## Size limits
+
+A very big grammar would make a very big parse table, so the tool refuses it with a clear message.
+
+| Limit | Value |
+|---|---|
+| Rules (each choice after `\|` counts as one) | 50 |
+| Symbols on the right side of one rule | 10 |
+| LR(0) states | 300 |
+
+You can change these numbers in `limits.py`.
 
 
 ## Example grammars
 
-| File | What it shows |
-|---|---|
-| `grammars/expr.txt` | Maths expressions. It is **not LR(0)**, but it **is SLR(1)**: FOLLOW sets fix the conflict. |
-| `grammars/list.txt` | Lists like `[a, b, c]`. Shows how to use `epsilon`. |
-| `grammars/not_slr.txt` | A classic textbook grammar that is **not SLR(1)**. The tool should report a conflict. |
+| File | What it shows | Result |
+|---|---|---|
+| `grammars/expr.txt` | Maths expressions. It is **not LR(0)**, but FOLLOW sets fix the conflict. | SLR(1), 13 states |
+| `grammars/list.txt` | Lists like `[a, b, c]`. Shows how to use `epsilon`. | SLR(1), 10 states |
+| `grammars/mini_lang.txt` | A small programming language with about 50 rules. Tests the size limit. | SLR(1), 82 states |
+| `grammars/not_slr.txt` | A classic textbook grammar (assignments with pointers). | shift/reduce conflict |
+| `grammars/dangling_else.txt` | The "dangling else" problem. The grammar is ambiguous. | shift/reduce conflict |
+| `grammars/ambiguous.txt` | Expressions with no operator precedence. The grammar is ambiguous. | shift/reduce conflicts |
+| `grammars/reduce_reduce.txt` | Two rule names with the same right side. | reduce/reduce conflict |
 
 
 ## Progress
@@ -78,5 +96,8 @@ F -> "(" E ")" | id | num
 - [x] Step 6: parse input and build the parse tree (`parser.py`). Try it: `python parser.py grammars/expr.txt "2 + 3 * x"`
 - [x] `main.py`: run everything from the command line. Try it: `python main.py grammars/expr.txt "2 + 3 * x"`
   (leave out the input text to only build the parser: `python main.py grammars/not_slr.txt`)
+- [ ] Automated tests for the example grammars and a few inputs
+- [ ] Very long inputs: print the parse tree without recursion
+- [ ] Report and demo video
 - [ ] Extra: `tkinter` window to show the sets, states, table and tree
 - [ ] Extra (if there is time): LR(1)

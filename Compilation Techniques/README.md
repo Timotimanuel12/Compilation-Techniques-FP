@@ -78,6 +78,8 @@ The language has:
 - Use `var` the first time you create a variable. Writing `x = 5` without `var x` first gives an error. This catches typos in variable names.
 - Variables made inside a function stay inside that function.
 - In `if` and `while`, the values `false`, `null`, `0`, `""` and `[]` count as false.
+- Comparisons can be chained, like in Python: `0 <= x < 10` means `0 <= x and x < 10`.
+- At most 1000 function calls can be running inside each other. Deeper recursion is a `Runtime Error`.
 
 
 ## How it works
