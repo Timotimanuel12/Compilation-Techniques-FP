@@ -108,8 +108,11 @@ If you add a grammar, add it to `EXPECTED` in `test_slr.py`.
 - [x] Step 6: parse input and build the parse tree (`parser.py`). Try it: `python parser.py grammars/expr.txt "2 + 3 * x"`
 - [x] `main.py`: run everything from the command line. Try it: `python main.py grammars/expr.txt "2 + 3 * x"`
   (leave out the input text to only build the parser: `python main.py grammars/not_slr.txt`)
+- [x] Step 7: write the parser to its own file, which runs without this project (`generate.py`).
+  Try it: `python generate.py grammars/expr.txt expr_parser.py`, then `python expr_parser.py "2 + 3 * x"`
 - [x] Automated tests (`test_slr.py`)
 - [x] Very long inputs: the parse tree is printed without recursion
 - [ ] Report and demo video
-- [ ] Extra: `tkinter` window to show the sets, states, table and tree
+- [x] Extra: a window (a small IDE) to edit the grammar and see the errors, sets, states, table and tree (`ide.py`).
+  Try it: `python ide.py`
 - [ ] Extra (if there is time): LR(1)
