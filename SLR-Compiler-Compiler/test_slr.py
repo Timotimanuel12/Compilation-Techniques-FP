@@ -19,6 +19,7 @@ from lexer import tokenize, LexError
 from builder import build
 from limits import LimitError
 from parser import parse, print_tree, ParseError
+from suggest import suggest
 
 
 GRAMMARS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grammars')
@@ -175,6 +176,37 @@ class TestBadGrammar(unittest.TestCase):
         text = '\n'.join(f'S -> "t{i}"' + ' "a"' * 9 for i in range(40))
         with self.assertRaises(LimitError):
             build(grammar_from_text(text))
+
+
+class TestSuggestions(unittest.TestCase):
+
+    def fixed(self, name):
+        """Use the suggestion for an example grammar. Returns the new grammar and its table."""
+        suggestion = suggest(*load(name))
+        self.assertEqual(suggestion.conflicts_left, 0)
+        grammar = grammar_from_text(suggestion.text)
+        return grammar, build(grammar)
+
+    def test_suggestions_remove_all_conflicts(self):
+        examples = {'ambiguous.txt':     '(1 + 2) * x',
+                    'dangling_else.txt': 'if a then if b then c else d',
+                    'not_slr.txt':       '*p = q',
+                    'reduce_reduce.txt': 'a x'}
+        for name, text in examples.items():
+            with self.subTest(grammar=name):
+                grammar, built = self.fixed(name)
+                self.assertEqual(built.table.conflicts, [])
+                parse(grammar, built.table, tokenize(grammar, text))        # must not give an error
+
+    def test_multiplication_goes_first(self):
+        grammar, built = self.fixed('ambiguous.txt')
+        tree, steps = parse(grammar, built.table, tokenize(grammar, '1 * 2 + 3 * 4'))
+        self.assertEqual([''.join(leaves(child)) for child in tree.children], ['1*2', '+', '3*4'])
+
+    def test_no_idea(self):
+        # palindromes: no SLR(1) grammar exists for these
+        grammar = grammar_from_text('S -> "a" S "a" | "b" S "b" | "a" | "b"')
+        self.assertIsNone(suggest(grammar, build(grammar)).text)
 
 
 if __name__ == '__main__':

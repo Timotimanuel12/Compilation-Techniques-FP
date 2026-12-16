@@ -9,7 +9,8 @@
 #      1. the rules            (grammar.py)
 #      2. FIRST and FOLLOW     (first_follow.py)
 #      3. the LR(0) states     (automaton.py)
-#      4. the SLR(1) table     (slrtable.py)   or the conflicts, if there are any
+#      4. the SLR(1) table     (slrtable.py)
+#         If there are conflicts: show them, and how to fix them (suggest.py)
 #
 #  PART 2 - USE THE PARSER (on the input text)
 #      5. the tokens           (lexer.py)
@@ -29,6 +30,7 @@ from first_follow import nice
 from automaton import item_text
 from builder import build
 from slrtable import action_text
+from suggest import suggest, print_suggestion
 from parser import parse, print_steps, print_tree, ParseError
 
 
@@ -151,6 +153,8 @@ def main():
     if built.table.conflicts:
         title('CONFLICTS')
         print_conflicts(grammar, built)
+        title('SUGGESTION')
+        print_suggestion(suggest(grammar, built))
         return                                  # no correct table, so we can't parse
 
     print()

@@ -29,6 +29,7 @@ and builds the tree from the bottom up (from the leaves to the root).
 5. **SLR(1) table:** turn the automaton into a table that says what to do (shift, reduce, accept or error)
    for every state and every token. FOLLOW sets are used to decide when to reduce.
    If a cell needs two actions at once, that is a **conflict**, and the grammar is not SLR(1).
+   The tool then **suggests how to fix the grammar** (see below).
 6. **Parse:** use the table and a stack to read the input and build the parse tree.
 
 
@@ -85,6 +86,25 @@ You can change these numbers in `limits.py`.
 | `grammars/reduce_reduce.txt` | Two rule names with the same right side. | reduce/reduce conflict |
 
 
+## Suggestions
+
+If a grammar has conflicts, `suggest.py` looks for a way to rewrite the rules. It knows five common causes:
+
+| Cause | Example | Fix |
+|---|---|---|
+| A useless rule | `A -> x \| x` | Remove it |
+| Operators without priority | `E -> E "+" E \| E "*" E` | One level for each priority |
+| Dangling else | `grammars/dangling_else.txt` | Split the rule in `Matched` and `Unmatched` |
+| Twins | `A -> id` and `B -> id` | Keep only one of them |
+| Decided too early | `R -> L` | Remove `R`, and write what it is made of in the other rules |
+
+Every fix is tested by building the new grammar. It is only used if there are fewer conflicts than before.
+It does not know a fix for every grammar. Then it says so, and gives some tips.
+
+Always read the suggestion before you use it: it makes the grammar SLR(1), but only you know
+what your language should **mean** (for example, which operator goes first).
+
+
 ## Tests
 
 Run them from this folder after changing anything:
@@ -93,7 +113,8 @@ Run them from this folder after changing anything:
 python -m unittest -v
 ```
 
-They check every grammar in `grammars/`, some correct and wrong inputs, mistakes in grammar files and the size limits.
+They check every grammar in `grammars/`, some correct and wrong inputs, mistakes in grammar files,
+the size limits and the suggestions.
 If you add a grammar, add it to `EXPECTED` in `test_slr.py`.
 
 
@@ -115,4 +136,5 @@ If you add a grammar, add it to `EXPECTED` in `test_slr.py`.
 - [ ] Report and demo video
 - [x] Extra: a window (a small IDE) to edit the grammar and see the errors, sets, states, table and tree (`ide.py`).
   Try it: `python ide.py`
+- [x] Extra: suggestions to fix a grammar with conflicts (`suggest.py`). Try it: `python suggest.py grammars/ambiguous.txt`
 - [ ] Extra (if there is time): LR(1)

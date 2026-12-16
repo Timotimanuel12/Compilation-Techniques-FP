@@ -9,10 +9,13 @@
 #  Right:   the results (the sets, states, table, tokens, steps and the tree)
 #  Bottom:  the problems. Click one to jump to it.
 #
+#  If the grammar has conflicts, the Suggestion tab says how to fix them, and the
+#  "Use suggestion" button puts the new rules in the editor (Ctrl+Z to undo).
+#
 #  Everything is checked again shortly after you stop typing.
 #
 #  This file only SHOWS things. All the real work is done by the other files:
-#      grammar_from_text, build, tokenize and parse.
+#      grammar_from_text, build, suggest, tokenize and parse.
 #  It uses tkinter, which comes with Python.
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -28,21 +31,28 @@ from lexer import tokenize, LexError
 from builder import build
 from parser import parse, print_steps, ParseError
 from main import print_first_follow, print_states, print_table, describe
+from suggest import suggest, print_suggestion
 from generate import make_parser_code, is_safe_to_write
 
 GRAMMAR_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grammars')
 
 # The input text to start with, for each example grammar
 EXAMPLE_INPUT = {
-    'expr.txt':      '2 + 3 * x',
-    'list.txt':      '[a, b, c]',
-    'mini_lang.txt': 'var x = 1;\nif (x < 10) {\n    print(x);\n}',
+    'expr.txt':          '2 + 3 * x',
+    'list.txt':          '[a, b, c]',
+    'mini_lang.txt':     'var x = 1;\nif (x < 10) {\n    print(x);\n}',
+
+    # These have conflicts, so this is only parsed after using the suggestion
+    'ambiguous.txt':     '1 + 2 * 3',
+    'dangling_else.txt': 'if a then if b then c else d',
+    'not_slr.txt':       '*p = q',
+    'reduce_reduce.txt': 'a x',
 }
 
 WAIT_MS    = 400        # check again this long after the last key press
 MAX_TOKENS = 300        # a longer input would make the window slow (main.py has no limit)
 
-TABS = ['Grammar', 'FIRST & FOLLOW', 'States', 'Table', 'Tokens', 'Steps']      # + the tree
+TABS = ['Grammar', 'FIRST & FOLLOW', 'States', 'Table', 'Suggestion', 'Tokens', 'Steps']   # + the tree
 
 BLUE, GREEN, RED, GREY = '#4C5BD4', '#1E8E4A', '#C62828', '#8A8FB0'
 
@@ -110,6 +120,12 @@ class Editor(ttk.Frame):
         self.text.insert('1.0', new_text)
         self.text.edit_reset()                          # Ctrl+Z must not go back to the previous file
 
+    def replace(self, new_text):
+        """Like set, but Ctrl+Z brings the old text back."""
+        self.text.edit_separator()
+        self.text.replace('1.0', 'end-1c', new_text)
+        self.text.edit_separator()
+
     def mark_error(self, line):
         self.text.tag_add('error', f'{line}.0', f'{line + 1}.0')
 
@@ -130,6 +146,7 @@ class IDE:
         self.saved_text = ''        # the grammar as it is on the disk, to see if there are changes
         self.built      = None      # the last good parser (None if the grammar has a mistake)
         self.grammar    = None
+        self.suggestion = None      # how to fix the conflicts (None if there are no conflicts)
         self.problems   = []        # one (kind, line, column) for every line in the problems list
         self.timer      = None
 
@@ -161,6 +178,9 @@ class IDE:
                               ('Save as...', self.save_as), ('Run (F5)', self.check),
                               ('Make parser file...', self.make_parser)]:
             ttk.Button(bar, text=text, command=command).pack(side='left', padx=2)
+
+        self.suggestion_button = ttk.Button(bar, text='Use suggestion', command=self.use_suggestion, state='disabled')
+        self.suggestion_button.pack(side='left', padx=2)
 
         ttk.Button(bar, text='A+', width=4, command=lambda: self.zoom(1)).pack(side='right')
         ttk.Button(bar, text='A-', width=4, command=lambda: self.zoom(-1)).pack(side='right')
@@ -371,8 +391,10 @@ class IDE:
         self.grammar_editor.text.tag_remove('error', '1.0', 'end')
         self.input_editor.text.tag_remove('error', '1.0', 'end')
         self.problem_list.delete(0, 'end')
-        self.problems = []
-        self.built    = None
+        self.problems   = []
+        self.built      = None
+        self.suggestion = None
+        self.suggestion_button.config(state='disabled')
 
         # ── PART 1: build the parser from the grammar ─────────────────────────
         try:
@@ -394,7 +416,9 @@ class IDE:
 
         if built.table.conflicts:
             self.show_conflicts()
+            self.show_suggestion()
             return
+        self.show('Suggestion', 'No conflicts, so there is nothing to fix.')
 
         # ── PART 2: use the parser on the input text ──────────────────────────
         summary = f'The grammar is SLR(1), {len(built.states)} states'
@@ -500,7 +524,24 @@ class IDE:
         for name in ('Tokens', 'Steps'):
             self.show(name, message)
         self.show_tree(None, message)
-        self.set_status(f'The grammar is NOT SLR(1): {len(conflicts)} conflict(s)', RED)
+
+    def show_suggestion(self):
+        """Look for a way to fix the conflicts (see suggest.py)."""
+        self.suggestion = suggest(self.grammar, self.built)
+        self.show('Suggestion', printed(print_suggestion, self.suggestion))
+
+        status = f'The grammar is NOT SLR(1): {len(self.built.table.conflicts)} conflict(s).'
+        if self.suggestion.text is not None:
+            self.suggestion_button.config(state='normal')
+            status += '  I have an idea to fix it: see the Suggestion tab.'
+        self.set_status(status, RED)
+
+    def use_suggestion(self):
+        """Put the new grammar in the editor. The file does not change until the user saves it."""
+        self.check()                                            # the user may have typed something just now
+        if self.suggestion is not None and self.suggestion.text is not None:
+            self.grammar_editor.replace(self.suggestion.text)
+            self.check()
 
     def problem_clicked(self, event):
         selected = self.problem_list.curselection()
